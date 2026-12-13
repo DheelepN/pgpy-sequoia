@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.2] - 2026-12-13
+
+### Security
+- **Cleartext signatures: the text shown now always matches the text that was verified.** In 0.5.0 to
+  0.6.1 the hand-written cleartext parser could show a different text than the one Sequoia
+  verified. Removing the optional `Hash:` header, which the signature does not cover, made
+  `PGPMessage.message` drop the first paragraph of the body while `PGPKey.verify()` stayed true.
+  The parser now follows RFC 9580 Section 7 line by line, and `PGPKey.verify()` returns a failed
+  result unless the displayed text equals the content Sequoia verified. Upgrade from 0.5.0 to 0.6.1.
+- A signed body that contains a `-----BEGIN PGP SIGNATURE-----` line can now be signed and shown in
+  full. Before, signing it failed with `Malformed OpenPGP signature`.
+- Dash-escaping treats only `\n` as a line break, not U+2028, U+0085 or `\x0b`.
+- `PGPKeyring` raises `PGPKeyLookupError` when a short ID or key ID is shared by two loaded keys,
+  instead of returning the key loaded last. Use the full fingerprint.
+- The release workflow pins every action to a commit SHA. `sq key subkey revoke` receives its
+  message as `--message=<text>`.
+
+### Added
+- `docs/audit-readiness.md`: scope, method, findings, accepted risks, and a reviewer reading order for
+  the maintainer self-review (not an independent audit).
+
 ## [0.6.1] - 2026-12-13
 
 ### Added

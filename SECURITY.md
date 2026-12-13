@@ -8,13 +8,15 @@ signature verification, and encryption/decryption are delegated to the
 Sequoia engine (`_engine.py`).
 
 `pgpy-sequoia` has **not** undergone an independent third-party cryptographic
-security audit. Do not describe it as audited.
+security audit. Do not describe it as audited. A maintainer self-review and its findings are in
+[`docs/audit-readiness.md`](docs/audit-readiness.md); it is not a substitute for an audit.
 
 ## Supported Versions
 
 | Version | Supported |
 |---|---|
-| 0.6.x / 0.5.x / 1.0.x | Yes |
+| 0.6.2 and later | Yes |
+| 0.5.0 to 0.6.1 | No: upgrade (cleartext display fix, see `docs/audit-readiness.md`) |
 | < 0.5.0 | No |
 
 ## Reporting a Vulnerability
