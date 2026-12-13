@@ -16,7 +16,12 @@ from typing import Any, NamedTuple
 import pysequoia as sq
 from pysequoia import packet as sq_packet
 
-from ._compat import Fingerprint, is_clearsigned_blob, parse_clearsigned_blob
+from ._compat import (
+    Fingerprint,
+    canonical_cleartext,
+    is_clearsigned_blob,
+    parse_clearsigned_blob,
+)
 from ._policy import LEGACY_ALGORITHMS_TOML, PolicyConfig, get_policy_config
 from .constants import (
     MINIMUM_ASYMMETRIC_KEY_LENGTHS,
@@ -1135,15 +1140,17 @@ def sign_data(
         raise PGPSignatureError("Signing failed") from exc
 
 
-def verify_data(
+def verify_data_with_payload(
     cert: sq.Cert,
     data: bytes,
     signature_bytes: bytes | None = None,
-) -> list[ValidSigInfo]:
-    """Verify inline/cleartext *data* or detached *signature_bytes* against *cert*.
+) -> tuple[list[ValidSigInfo], bytes | None]:
+    """Verify *data* and also return the content Sequoia verified (None if it gave none).
 
-    Returns an empty list on verification failure (never raises for cryptographic
-    or policy signature rejection).
+    For inline and cleartext messages the second value is the signed content as Sequoia
+    parsed it. Callers compare it with the content they display, so a parser difference
+    between this package and Sequoia can never show unsigned text as verified.
+    Never raises for cryptographic or policy signature rejection: returns ``([], None)``.
     """
     policy = get_active_policy()
 
@@ -1164,15 +1171,50 @@ def verify_data(
                 if policy is not None
                 else sq.verify(data, store=_store)
             )
-        return [
+        sigs = [
             ValidSigInfo(
                 certificate_fingerprint=Fingerprint(vs.certificate),
                 signing_key_fingerprint=Fingerprint(vs.signing_key),
             )
             for vs in res.valid_sigs
         ]
+        return sigs, res.bytes
     except Exception:
-        return []
+        return [], None
+
+
+def verify_data(
+    cert: sq.Cert,
+    data: bytes,
+    signature_bytes: bytes | None = None,
+) -> list[ValidSigInfo]:
+    """Verify inline/cleartext *data* or detached *signature_bytes* against *cert*.
+
+    Returns an empty list on verification failure (never raises for cryptographic
+    or policy signature rejection).
+    """
+    return verify_data_with_payload(cert, data, signature_bytes)[0]
+
+
+def displayed_matches_verified(
+    displayed: bytes, verified: bytes | None, *, cleartext: bool
+) -> bool:
+    """Return True if the text we show equals the content Sequoia verified.
+
+    Cleartext signatures do not cover trailing spaces/tabs or the line-ending style, so those
+    are normalized on both sides. Inline signatures must match byte for byte. A missing
+    verified payload never matches (fail closed).
+    """
+    if verified is None:
+        return False
+    if not cleartext:
+        return displayed == verified
+    try:
+        return canonical_cleartext(displayed.decode("utf-8")) == canonical_cleartext(
+            verified.decode("utf-8")
+        )
+    except UnicodeDecodeError:
+        return False
 
 
 def encrypt_for_recipients(
@@ -1486,8 +1528,7 @@ def sq_revoke_subkey(
             str(subkey_fp),
             "--reason",
             reason_arg,
-            "--message",
-            comment or "Subkey revoked",
+            f"--message={comment or 'Subkey revoked'}",
             "--output",
             out_path,
         ]
