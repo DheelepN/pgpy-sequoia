@@ -13,4 +13,5 @@ nav:
   - Behaviour Differences & Policy: differences.md
   - Post-Quantum OpenPGP: post-quantum.md
   - Security Model & Threat Model: security-model.md
+  - Design Decisions: decisions.md
   - Changelog: changelog.md

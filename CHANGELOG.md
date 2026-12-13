@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Documentation and error messages now say that `pysequoia` 0.1.36 and 0.1.37 both lack
+  secret-key protection, extra-subkey attachment, standalone subkey binding, designated
+  revokers, and subkey revocation.
+- The upstream link for custom key creation times pointed at `pysequoia#110` (the protection
+  request). It now points at `pysequoia#94`, which added `creation_time`.
+- The source distribution no longer includes `docs/drafts/` (unsent outreach drafts).
+
+### Added
+- `PGPKey.new(created=...)` now works on `pysequoia` 0.1.37 and newer. The adapter detects
+  `creation_time` support from the engine call signature, so `pysequoia` 0.1.36 still raises
+  `WontImplementError`. A naive `datetime` is read as UTC.
+- Downstream gate results for Apprise, Gentoo `gemato`, and Open edX `edx-enterprise` in
+  `tests/downstream/RESULTS.md`, and an `edx-enterprise` `validate_pgp_key` test
+  (`tests/downstream/test_edx_pgp_validator.py`) that runs identically on PGPy 0.6.0.
+- `docs/decisions.md`: design decisions D1 to D5 with the event that should reopen each one.
+- Engine watch: `pytest -m engine_watch` (run weekly) fails when `pysequoia` gains an API that
+  closes a documented gap (secret-key protection, subkey attachment, subkey revocation,
+  revocation reason). Excluded from the default test run.
+- CI job `min-engine` runs the whole suite on the oldest supported engine (`pysequoia` 0.1.36).
+- Nightly downstream workflow now runs Apprise, gemato, and the edx-enterprise validator test,
+  and fails only on tests outside `tests/downstream/expected_failures/`.
+- `docs/differences.md` items 10 and 11: invalid User IDs are not listed, and `verify(uid)` is
+  `False` for revoked keys.
+
 ## [0.5.0] - 2026-12-13
 
 ### Added

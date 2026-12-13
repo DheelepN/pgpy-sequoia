@@ -1,51 +1,53 @@
 # Draft Upstream Issues & Downstream Outreach (DO NOT SEND WITHOUT APPROVAL)
 
-All texts below are **drafts only** for user review. Nothing has been posted or emailed.
+Sections 2 to 5 are **drafts only** for user review; none has been sent. Section 1 was filed upstream (see below).
 
 ---
 
-## 1. Draft Issue for `wiktor-k/pysequoia`: Password-protecting generated/unencrypted `Tsk` keys
+## 1. Issue for `wiktor-k/pysequoia`: password-protecting `Tsk` keys (FILED)
 
-**Title:** Feature request: encrypt/protect a `Tsk` with a password when saving or generating
+**Status:** filed on 13 December 2026 as [`wiktor-k/pysequoia#110`](https://github.com/wiktor-k/pysequoia/issues/110), open, no comments yet. Two things to fix in that issue:
 
-**Body:**
-Hi! Thank you for maintaining `pysequoia`.
-
-I am building a PGPy-compatible wrapper (`pgpy-sequoia`) on top of `pysequoia` to help Python 3.13+ projects migrate off unmaintained `PGPy` 0.6.0.
-
-`pysequoia` currently supports decrypting password-protected `Tsk` keys via `tsk.signer(password=...)`, `tsk.certifier(password=...)`, and `tsk.decryptor(password=...)`. However, there does not appear to be an API to encrypt an unencrypted `Tsk` with a password (either during `Tsk.generate(..., password=...)` or via a method like `tsk.encrypt_secret_keys(password)` / `tsk.protect(password)`).
-
-Would you be open to exposing secret-key password protection in `pysequoia` (backed by Sequoia's native key-encryption primitives)? If you have a preferred API shape (`Tsk.generate(..., password=...)` vs a method on `Tsk`), I would be glad to help put together a PR with tests.
+- The body shows backslashes where backticks were intended (for example `\\pysequoia\\`). Edit the issue text so the code formatting renders.
+- It also asks for `creation_time` on `Tsk.generate()`. `pysequoia` 0.1.37 already has it, so remove that request. The remaining useful asks are `protect`, subkey attachment, and `revoke_subkey`.
 
 ---
 
 ## 2. Draft Outreach for Apprise (`caronc/apprise`)
 
-**Subject / Issue Title:** Tested `pgpy-sequoia` drop-in option for Python 3.13+ (removes `imghdr` shim need)
+**Status: ON HOLD until `add_subkey` works** (decision D1 in `docs/decisions.md`: it stays fail-closed until `pysequoia` can attach subkeys; the weekly `engine_watch` test announces that). Numbers below come from `tests/downstream/RESULTS.md` (13 December 2026).
+
+**Subject / Issue Title:** Compatibility report: `pgpy-sequoia` against Apprise's PGP tests on Python 3.13+
 
 **Body:**
 Hi Apprise maintainers,
 
 We noticed `apprise/utils/pgp.py` currently injects an `imghdr` shim so legacy `PGPy==0.6.0` can import on Python 3.13+.
 
-We built `pgpy-sequoia` (Apache-2.0), a drop-in `import pgpy` compatibility layer backed by `pysequoia` (Sequoia PGP) that works natively on Python 3.10–3.14 without `imghdr` and enforces self-signatures, revocations, and expiration.
+We built `pgpy-sequoia` (Apache-2.0), an `import pgpy` compatibility layer backed by `pysequoia` (Sequoia PGP) that imports on Python 3.10–3.14 without `imghdr` and enforces self-signatures, revocations, and expiration.
 
-One note up front: `pgpy-sequoia` reads and unlocks passphrase-protected keys (`is_protected` / `unlock()`), and `add_uid()` generates a primary key together with signing and encryption subkeys automatically via Sequoia PGP, while `PGPKey.protect()` and `PGPKey.add_subkey()` raise `WontImplementError` (`NotImplementedError`) on `pysequoia` 0.1.36 (affecting keygen/fixture creation in `apprise` until `pysequoia` adds subkey-attachment / key-protection APIs).
+We ran your PGP tests (`test_utils_pgp.py`, `test_plugin_email.py`, `test_plugin_deltachat.py` at `9d71fe7`) against it. With PGPy 0.6.0, 216 of 217 pass and 1 is skipped. With `pgpy-sequoia` 0.5.0, 192 pass, 24 fail, and 1 is skipped. The failures come from two methods we do not support yet: `PGPKey.add_subkey()` (22 tests, and 1 more through key generation) and `PGPKey.protect()` (1 test). `pysequoia` 0.1.36 and 0.1.37 cannot attach an extra subkey or protect a secret key. Apprise's key generation and autocrypt tests need both, so `pgpy-sequoia` is not a drop-in replacement for Apprise today.
 
-If helpful, we can share the test report against Apprise's PGP suite and open a small non-intrusive documentation/compatibility PR.
+We would like to close this gap first. If you have thoughts on how Apprise uses subkeys, we would value them. We will not open a pull request until the tests pass.
 
 ---
 
 ## 3. Draft Outreach for Gentoo `gemato` (`gentoo/gemato`)
 
-**Subject / Issue Title:** `pgpy-sequoia` compatibility notes for `PGPyEnvironment`
+**Status: ready for owner approval.** Numbers below come from `tests/downstream/RESULTS.md` (13 December 2026). Decisions D2 and D3 in `docs/decisions.md` keep the strict behavior as the default.
+
+**Subject / Issue Title:** `pgpy-sequoia` results against `tests/test_openpgp.py` (`PGPyEnvironment`)
 
 **Body:**
 Hi `gemato` maintainers,
 
-We inspected `gemato`'s `PGPyEnvironment` API usage (`PGPKey.from_blob`, `PGPKeyring`, cleartext dash-escaping, UID/subkey verification, revocation/expiration checks) and covered those API surfaces in our own unit tests for `pgpy-sequoia` (an Apache-2.0 `pgpy` compatibility layer over `pysequoia` / Sequoia PGP).
+We ran `tests/test_openpgp.py` at `3fb1ce9` against `pgpy-sequoia` (an Apache-2.0 `pgpy` compatibility layer over `pysequoia` / Sequoia PGP) and against PGPy 0.6.0.
 
-Unlike legacy PGPy, Sequoia enforces self-signatures, subkey bindings, expiration, and revocation natively, and fixes cleartext dash-escaping on Python 3.10–3.14. Happy to run `gemato`'s full OpenPGP suite against our wheel and share results if you'd find that useful as an alternative/fallback backend.
+With PGPy 0.6.0, 59 of 509 tests fail (for example `PGPyEnvironment` has no `list_keys`). With `pgpy-sequoia`, 70 fail. 55 failures are the same on both sides, 4 fail only with PGPy, and 15 fail only with `pgpy-sequoia`.
+
+The 15 come from two intended differences. Sequoia lists no User ID for a key whose self-signature is forged, missing, or malformed, so the per-User-ID loop in `import_key` has nothing to reject (the later signature check still fails with `Bad signature`). And `key.verify(uid)` is `False` for a revoked key, so the import fails before `OpenPGPRevokedKeyFailure` can be raised.
+
+We keep the strict behavior as the default, because a forged User ID in `key.userids` is an identity-spoofing risk for callers that forget to verify it. If `gemato` needs PGPy's listing, tell us and we will add an explicit opt-in switch.
 
 ---
 
