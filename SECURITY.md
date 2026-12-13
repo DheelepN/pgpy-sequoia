@@ -14,7 +14,7 @@ security audit. Do not describe it as audited.
 
 | Version | Supported |
 |---|---|
-| 0.5.x / 1.0.x | Yes |
+| 0.6.x / 0.5.x / 1.0.x | Yes |
 | < 0.5.0 | No |
 
 ## Reporting a Vulnerability

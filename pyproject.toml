@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pgpy-sequoia"
-version = "0.5.0"
+version = "0.6.0"
 description = "A maintained, PGPy-compatible OpenPGP layer over Sequoia PGP (pysequoia) with post-quantum key support."
 readme = "README.md"
 license = "Apache-2.0"

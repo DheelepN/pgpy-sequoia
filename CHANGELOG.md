@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.6.0] - 2026-12-13
 
 ### Changed
 - Documentation and error messages now say that `pysequoia` 0.1.36 and 0.1.37 both lack
@@ -18,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `PGPKey.new(created=...)` now works on `pysequoia` 0.1.37 and newer. The adapter detects
   `creation_time` support from the engine call signature, so `pysequoia` 0.1.36 still raises
-  `WontImplementError`. A naive `datetime` is read as UTC.
+  `WontImplementError`. A naive `datetime` is read as UTC. An absolute `key_expiration` datetime is
+  counted from the creation time, as Sequoia counts validity.
 - Downstream gate results for Apprise, Gentoo `gemato`, and Open edX `edx-enterprise` in
   `tests/downstream/RESULTS.md`, and an `edx-enterprise` `validate_pgp_key` test
   (`tests/downstream/test_edx_pgp_validator.py`) that runs identically on PGPy 0.6.0.
