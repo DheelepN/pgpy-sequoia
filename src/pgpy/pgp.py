@@ -935,8 +935,15 @@ class PGPKey(Armorable):
             if isinstance(exp, timedelta):
                 validity_seconds = max(1, int(exp.total_seconds()))
             elif isinstance(exp, datetime):
-                delta = exp - datetime.now(timezone.utc)
-                validity_seconds = max(1, int(delta.total_seconds()))
+                if exp.tzinfo is None:
+                    exp = exp.replace(tzinfo=timezone.utc)
+                # Sequoia counts validity from the key creation time, so measure from there.
+                start = (
+                    self._pending_created
+                    if self._cert is None and self._pending_created is not None
+                    else datetime.now(timezone.utc)
+                )
+                validity_seconds = max(1, int((exp - start).total_seconds()))
 
         if self._cert is None:
             if self._pending_alg is None:

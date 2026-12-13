@@ -298,6 +298,25 @@ def test_new_created_follows_engine_support() -> None:
     assert naive.created == when
 
 
+def test_absolute_key_expiration_counts_from_created() -> None:
+    if not _engine.supports_creation_time():
+        pytest.skip("needs pysequoia with creation_time support (0.1.37+)")
+    created = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    expires = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=365)
+    key = PGPKey.new(PubKeyAlgorithm.RSAEncryptOrSign, 2048, created=created)
+    key.add_uid(
+        PGPUID.new("Old", email="old@example.org"),
+        usage={KeyFlags.Sign},
+        hashes=[HashAlgorithm.SHA256],
+        key_expiration=expires,
+    )
+    assert key.expires_at is not None
+    assert abs((key.expires_at - expires).total_seconds()) < 2
+    assert not key.is_expired
+    msg = PGPMessage.new("still valid")
+    assert key.pubkey.verify(msg, key.sign(msg))
+
+
 def test_new_created_validates_input_on_every_engine() -> None:
     with pytest.raises(PGPInputTypeError):
         PGPKey.new(PubKeyAlgorithm.RSAEncryptOrSign, 2048, created="2020-01-01")  # type: ignore[arg-type]
