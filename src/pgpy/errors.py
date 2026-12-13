@@ -59,7 +59,7 @@ class WontImplementError(NotImplementedError):
     """Raised when a legacy PGPy internal or unsupported method is called."""
 
 
-DOCS_API_MATRIX_URL = "https://dsgthor2.github.io/pgpy-sequoia/api-matrix/"
+DOCS_API_MATRIX_URL = "https://dheelepn.github.io/pgpy-sequoia/api-matrix/"
 
 
 def not_implemented(symbol: str, reason: str | None = None) -> WontImplementError:

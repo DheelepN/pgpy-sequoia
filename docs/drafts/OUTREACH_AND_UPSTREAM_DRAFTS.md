@@ -68,5 +68,5 @@ Hi `edx-enterprise` maintainers,
 
 **Suggested Entry:**
 ```markdown
-* [pgpy-sequoia](https://github.com/dsgthor2/pgpy-sequoia) - Maintained PGPy-compatible OpenPGP library over Sequoia PGP (`pysequoia`) for Python 3.10–3.14 with strict verification and RFC 9580/9980 post-quantum support.
+* [pgpy-sequoia](https://github.com/DheelepN/pgpy-sequoia) - Maintained PGPy-compatible OpenPGP library over Sequoia PGP (`pysequoia`) for Python 3.10–3.14 with strict verification and RFC 9580/9980 post-quantum support.
 ```

@@ -1,6 +1,6 @@
 site_name: pgpy-sequoia
 site_description: A maintained PGPy-compatible OpenPGP library over Sequoia PGP with post-quantum support
-repo_url: https://github.com/dsgthor2/pgpy-sequoia
+repo_url: https://github.com/DheelepN/pgpy-sequoia
 theme:
   name: material
 exclude_docs: |

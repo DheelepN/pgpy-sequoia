@@ -48,7 +48,7 @@ before installing:
 
 ```bash
 pip install pypi-attestations
-pypi-attestations verify pypi --repository https://github.com/dsgthor2/pgpy-sequoia dist/*.whl
+pypi-attestations verify pypi --repository https://github.com/DheelepN/pgpy-sequoia dist/*.whl
 ```
 
 ## Known Non-Features and Security Limits

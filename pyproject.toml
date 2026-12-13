@@ -33,11 +33,11 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/dsgthor2/pgpy-sequoia"
-Repository = "https://github.com/dsgthor2/pgpy-sequoia"
-Documentation = "https://dsgthor2.github.io/pgpy-sequoia/"
-Issues = "https://github.com/dsgthor2/pgpy-sequoia/issues"
-Changelog = "https://github.com/dsgthor2/pgpy-sequoia/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/DheelepN/pgpy-sequoia"
+Repository = "https://github.com/DheelepN/pgpy-sequoia"
+Documentation = "https://dheelepn.github.io/pgpy-sequoia/"
+Issues = "https://github.com/DheelepN/pgpy-sequoia/issues"
+Changelog = "https://github.com/DheelepN/pgpy-sequoia/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [
