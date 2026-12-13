@@ -50,13 +50,7 @@ We keep the strict behavior as the default, because a forged User ID in `key.use
 
 ## 4. Draft Outreach for Open edX (`openedx/edx-enterprise`)
 
-**Status: HOLD until `edx-platform` tests Python 3.13 or newer.** Facts checked on 13 December 2026:
-`edx-enterprise` declares `PGPy` in `pyproject.toml` and supports Python 3.11 and 3.12 only;
-`edx-platform` pins `pgpy==0.6.0` in `requirements/edx/base.txt` "via edx-enterprise", requires
-Python 3.12 or newer, and tests only 3.12. PGPy 0.6.0 imports fine there, so today there is no
-break to fix. The weekly Adoption Watch workflow opens an issue named "Trigger: edx-platform now
-tests Python 3.13+ while pinning pgpy 0.6.0" when that changes. The body below is already corrected
-for these facts; re-check them before sending.
+**Status: SENT on 13 December 2026** as [`openedx/edx-enterprise#2768`](https://github.com/openedx/edx-enterprise/issues/2768), after the 0.6.1 release and a run of the 11 validator cases on Python 3.12 and 3.13. The text sent differs from the draft below: it is an FYI and offer (no bug), states the facts checked that day (`edx-enterprise` declares `PGPy`, `edx-platform` pins `pgpy==0.6.0`, both test only Python 3.12, so nothing breaks today), and says no reply is needed. The Adoption Watch workflow still reports when `edx-platform` pins `pgpy-sequoia` or starts testing Python 3.13+.
 
 **Subject / Issue Title:** Python 3.13+ drop-in option for `PGPy` key validation in `edx-enterprise`
 
