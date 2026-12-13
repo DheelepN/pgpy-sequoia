@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.1] - 2026-12-13
+
+### Added
+- Python 3.15 is supported and tested: classifier, CI matrix entry, and a full test run on a 3.15
+  build. `pysequoia` 0.1.37 ships `cp315` wheels for Linux, Windows, and macOS.
+- `scripts/adoption_watch.py` and a weekly `Adoption Watch` workflow. They report PyPI downloads,
+  public repositories that declare `pgpy-sequoia`, and whether Open edX has started testing
+  Python 3.13 or newer. A new trigger opens one issue in this repository.
+
+### Notice
+- Python 3.10 reached end of life on 1 October 2026. Support for it ends in 0.7.0
+  (`requires-python` becomes `>=3.11`).
+- The source distribution now includes `scripts/`.
+
 ## [0.6.0] - 2026-12-13
 
 ### Changed

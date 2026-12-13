@@ -71,3 +71,16 @@ reported, so the list is trimmed when an upstream gap closes.
 regressions, and that announces progress, stays useful.
 
 **Revisit when.** The Apprise gap closes (D1). Then the Apprise list should be empty.
+
+## D6. Python support follows CPython's calendar
+
+**Decision.** A new CPython release is added to CI and the classifiers within one patch release of
+the engine shipping wheels for it. A version is dropped in the minor release after it reaches end of
+life. Python 3.10 reached end of life on 1 October 2026, so 0.7.0 requires Python 3.11 or newer.
+
+**Why.** Supporting end-of-life interpreters is a stated non-goal in `BUILD_PLAN.md`, and security
+fixes for them no longer exist. Testing the newest release early is what this package sells: it
+exists because PGPy broke on Python 3.13.
+
+**Revisit when.** A large downstream user is stuck on an end-of-life Python and asks for more time.
+

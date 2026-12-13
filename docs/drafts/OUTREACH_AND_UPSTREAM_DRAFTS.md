@@ -21,7 +21,7 @@ Hi Apprise maintainers,
 
 We noticed `apprise/utils/pgp.py` currently injects an `imghdr` shim so legacy `PGPy==0.6.0` can import on Python 3.13+.
 
-We built `pgpy-sequoia` (Apache-2.0), an `import pgpy` compatibility layer backed by `pysequoia` (Sequoia PGP) that imports on Python 3.10–3.14 without `imghdr` and enforces self-signatures, revocations, and expiration.
+We built `pgpy-sequoia` (Apache-2.0), an `import pgpy` compatibility layer backed by `pysequoia` (Sequoia PGP) that imports on Python 3.10–3.15 without `imghdr` and enforces self-signatures, revocations, and expiration.
 
 We ran your PGP tests (`test_utils_pgp.py`, `test_plugin_email.py`, `test_plugin_deltachat.py` at `9d71fe7`) against it. With PGPy 0.6.0, 216 of 217 pass and 1 is skipped. With `pgpy-sequoia` 0.5.0, 192 pass, 24 fail, and 1 is skipped. The failures come from two methods we do not support yet: `PGPKey.add_subkey()` (22 tests, and 1 more through key generation) and `PGPKey.protect()` (1 test). `pysequoia` 0.1.36 and 0.1.37 cannot attach an extra subkey or protect a secret key. Apprise's key generation and autocrypt tests need both, so `pgpy-sequoia` is not a drop-in replacement for Apprise today.
 
@@ -50,12 +50,20 @@ We keep the strict behavior as the default, because a forged User ID in `key.use
 
 ## 4. Draft Outreach for Open edX (`openedx/edx-enterprise`)
 
+**Status: HOLD until `edx-platform` tests Python 3.13 or newer.** Facts checked on 13 December 2026:
+`edx-enterprise` declares `PGPy` in `pyproject.toml` and supports Python 3.11 and 3.12 only;
+`edx-platform` pins `pgpy==0.6.0` in `requirements/edx/base.txt` "via edx-enterprise", requires
+Python 3.12 or newer, and tests only 3.12. PGPy 0.6.0 imports fine there, so today there is no
+break to fix. The weekly Adoption Watch workflow opens an issue named "Trigger: edx-platform now
+tests Python 3.13+ while pinning pgpy 0.6.0" when that changes. The body below is already corrected
+for these facts; re-check them before sending.
+
 **Subject / Issue Title:** Python 3.13+ drop-in option for `PGPy` key validation in `edx-enterprise`
 
 **Body:**
 Hi `edx-enterprise` maintainers,
 
-`edx-enterprise` pins `pgpy==0.6.0` and uses `pgpy.PGPKey.from_blob(pgp_key)` in `src/enterprise/validators.py` (catching `ValueError, TypeError, UnsupportedAlgorithm`). Because `PGPy==0.6.0` fails to import on Python 3.13 (`No module named 'imghdr'`), we wanted to let you know about `pgpy-sequoia` (Apache-2.0, backed by `pysequoia`), which implements `PGPKey.from_blob` on Python 3.10–3.14 and raises `PGPInputError(PGPError, ValueError)` / `PGPInputTypeError(PGPError, TypeError)` on invalid keys so existing `except (ValueError, TypeError, ...)` blocks continue working unchanged.
+`edx-enterprise` declares `PGPy` (and `edx-platform` pins `pgpy==0.6.0` through it) and uses `pgpy.PGPKey.from_blob(pgp_key)` in `src/enterprise/validators.py` (catching `ValueError, TypeError, UnsupportedAlgorithm`). Because `PGPy==0.6.0` fails to import on Python 3.13 (`No module named 'imghdr'`), we wanted to let you know about `pgpy-sequoia` (Apache-2.0, backed by `pysequoia`), which implements `PGPKey.from_blob` on Python 3.10–3.15 and raises `PGPInputError(PGPError, ValueError)` / `PGPInputTypeError(PGPError, TypeError)` on invalid keys so existing `except (ValueError, TypeError, ...)` blocks continue working unchanged.
 
 *(Pinned validation commits in `tests/downstream/run_downstream.py`: `caronc/apprise` `@ 9d71fe7a2a5da81cbefbe82453ab5e8d4c75398e`, `gentoo/gemato` `@ 3fb1ce97da9546fbd7b079884403f95537fb6e3f`, `openedx/edx-enterprise` `@ e392fb55ad19ee5e43c2b8afa3408eba120407c4`.)*
 
@@ -63,9 +71,14 @@ Hi `edx-enterprise` maintainers,
 
 ## 5. Draft Entries for Python / OpenPGP Awesome Lists & Ecosystem Directories
 
+**Status: NOT ELIGIBLE YET.** `vinta/awesome-python` requires a stable (not beta) project with
+admission decided mainly by PyPI download counts, allows at most 3 obvious choices and 2 challengers
+per use case, and its Cryptography section already holds the main libraries. This package is Beta,
+new, and has no download history. Do not submit. Revisit after 1.0 and real download numbers.
+
 **Target PR:** `vinta/awesome-python` (Cryptography) and OpenPGP / Sequoia ecosystem docs
 
 **Suggested Entry:**
 ```markdown
-* [pgpy-sequoia](https://github.com/DheelepN/pgpy-sequoia) - Maintained PGPy-compatible OpenPGP library over Sequoia PGP (`pysequoia`) for Python 3.10–3.14 with strict verification and RFC 9580/9980 post-quantum support.
+* [pgpy-sequoia](https://github.com/DheelepN/pgpy-sequoia) - Maintained PGPy-compatible OpenPGP library over Sequoia PGP (`pysequoia`) for Python 3.10–3.15 with strict verification and RFC 9580/9980 post-quantum support.
 ```
