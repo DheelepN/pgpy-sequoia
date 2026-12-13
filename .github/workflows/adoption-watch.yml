@@ -1,0 +1,31 @@
+name: Adoption Watch
+
+# Weekly report of public adoption signals (see scripts/adoption_watch.py). A trigger, such as
+# edx-platform starting to test Python 3.13 while pinning PGPy 0.6.0, opens one issue here.
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Collect signals
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/adoption_watch.py --json-out adoption-watch.json --open-issues | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: adoption-watch
+          path: adoption-watch.json
