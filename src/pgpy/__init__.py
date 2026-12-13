@@ -150,7 +150,7 @@ from .pgp import (  # noqa: E402
 )
 from .types import SignatureVerification  # noqa: E402
 
-__version__ = "0.6.0"
+__version__ = "0.6.1"
 
 __all__ = [
     "PGPUID",
