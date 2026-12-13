@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -15,6 +15,7 @@ from pgpy import (
     PGPKeyring,
     PGPMessage,
     PGPSignature,
+    _engine,
     policy_context,
     reset_policy,
     set_policy,
@@ -29,7 +30,7 @@ from pgpy.constants import (
     SignatureType,
     SymmetricKeyAlgorithm,
 )
-from pgpy.errors import PGPError, PGPInputError, WontImplementError
+from pgpy.errors import PGPError, PGPInputError, PGPInputTypeError, WontImplementError
 
 
 def _make_rsa_key(
@@ -271,10 +272,47 @@ def test_unsupported_methods_raise_not_implemented_with_docs_link() -> None:
         lambda: PGPSignature.new(),
         lambda: k.userids[0].selfsig.make_onepass(),  # type: ignore[union-attr]
         lambda: k.userids[0].selfsig.target_signature,  # type: ignore[union-attr]
-        lambda: PGPKey.new(PubKeyAlgorithm.RSAEncryptOrSign, 2048, created=k.created),
     ):
         with pytest.raises(NotImplementedError, match="api-matrix"):
             call()
+
+
+def test_new_created_follows_engine_support() -> None:
+    when = datetime(2020, 1, 1, 12, 30, tzinfo=timezone.utc)
+    if not _engine.supports_creation_time():
+        with pytest.raises(WontImplementError, match="api-matrix"):
+            PGPKey.new(PubKeyAlgorithm.RSAEncryptOrSign, 2048, created=when)
+        return
+    key = PGPKey.new(PubKeyAlgorithm.RSAEncryptOrSign, 2048, created=when)
+    key.add_uid(
+        PGPUID.new("Old", email="old@example.org"),
+        usage={KeyFlags.Sign},
+        hashes=[HashAlgorithm.SHA256],
+    )
+    assert key.created == when
+    msg = PGPMessage.new("created in the past")
+    assert key.pubkey.verify(msg, key.sign(msg))
+    # A naive datetime is read as UTC.
+    naive = PGPKey.new(PubKeyAlgorithm.RSAEncryptOrSign, 2048, created=when.replace(tzinfo=None))
+    naive.add_uid(PGPUID.new("Naive", email="n@example.org"))
+    assert naive.created == when
+
+
+def test_new_created_validates_input_on_every_engine() -> None:
+    with pytest.raises(PGPInputTypeError):
+        PGPKey.new(PubKeyAlgorithm.RSAEncryptOrSign, 2048, created="2020-01-01")  # type: ignore[arg-type]
+    with pytest.raises(PGPInputError):
+        PGPKey.new(
+            PubKeyAlgorithm.RSAEncryptOrSign,
+            2048,
+            created=datetime(1960, 1, 1, tzinfo=timezone.utc),
+        )
+    with pytest.raises(PGPInputError):
+        PGPKey.new(
+            PubKeyAlgorithm.RSAEncryptOrSign,
+            2048,
+            created=datetime(2200, 1, 1, tzinfo=timezone.utc),
+        )
 
 
 def test_policy_controls_and_env_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

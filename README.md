@@ -9,7 +9,7 @@ post-quantum OpenPGP keys (`MLDSA65_Ed25519`, `MLDSA87_Ed448`).
 > signs/verifies, encrypts/decrypts (including symmetric passphrases and cleartext
 > signatures), and supports post-quantum OpenPGP keys. Creating password-protected keys
 > (`PGPKey.protect()`) raises `WontImplementError` (`NotImplementedError`) by default
-> because `pysequoia` 0.1.36 lacks native secret-key protection (tracked in
+> because `pysequoia` 0.1.36-0.1.37 lack native secret-key protection (tracked in
 > [`wiktor-k/pysequoia#110`](https://github.com/wiktor-k/pysequoia/issues/110)); an
 > explicit opt-in `sq` CLI fallback is available via `allow_sq_fallback=True` or
 > `PGPY_SEQUOIA_SQ_FALLBACK=1`.

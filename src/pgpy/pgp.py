@@ -825,6 +825,7 @@ class PGPKey(Armorable):
         tsk: Any = None,
         pending_alg: PubKeyAlgorithm | None = None,
         pending_size: int | EllipticCurveOID | None = None,
+        pending_created: datetime | None = None,
         parent: PGPKey | None = None,
         subkey_info: _engine.SubkeyInfo | None = None,
     ) -> None:
@@ -832,6 +833,7 @@ class PGPKey(Armorable):
         self._tsk = tsk
         self._pending_alg = pending_alg
         self._pending_size = pending_size
+        self._pending_created = pending_created
         self._parent = parent
         self._subkey_info = subkey_info
         self._unlocked_pw: str | None = None
@@ -872,12 +874,24 @@ class PGPKey(Armorable):
         key_size: int | EllipticCurveOID | None = None,
         created: datetime | None = None,
     ) -> PGPKey:
-        """Prepare a new keypair configuration; materialized when ``add_uid()`` is called."""
+        """Prepare a new keypair configuration; materialized when ``add_uid()`` is called.
+
+        ``created`` sets the primary key creation time. A naive ``datetime`` is read as UTC.
+        It needs pysequoia 0.1.37 or newer; older engines raise ``WontImplementError``.
+        """
         if created is not None:
-            raise not_implemented(
-                "PGPKey.new(created=...)",
-                "pysequoia 0.1.36 does not support custom key creation timestamps",
-            )
+            if not isinstance(created, datetime):
+                raise PGPInputTypeError(f"created must be a datetime, got {type(created).__name__}")
+            if created.tzinfo is None:
+                created = created.replace(tzinfo=timezone.utc)
+            if not 1970 <= created.astimezone(timezone.utc).year <= 2105:
+                raise PGPInputError("created must fall between 1970 and 2105 (OpenPGP timestamp)")
+            if not _engine.supports_creation_time():
+                raise not_implemented(
+                    "PGPKey.new(created=...)",
+                    "the installed pysequoia does not accept custom key creation timestamps "
+                    "(added in pysequoia 0.1.37)",
+                )
         if not isinstance(key_algorithm, PubKeyAlgorithm):
             if isinstance(key_algorithm, int):
                 key_algorithm = PubKeyAlgorithm(key_algorithm)
@@ -887,7 +901,7 @@ class PGPKey(Armorable):
                 )
         # Validate suite eagerly so unsupported algorithms fail fast.
         _engine._resolve_cipher_suite(key_algorithm, key_size)
-        return cls(pending_alg=key_algorithm, pending_size=key_size)
+        return cls(pending_alg=key_algorithm, pending_size=key_size, pending_created=created)
 
     def _require_cert(self) -> Any:
         if self._cert is None:
@@ -932,6 +946,7 @@ class PGPKey(Armorable):
                 self._pending_size,
                 str(uid),
                 validity_seconds=validity_seconds,
+                creation_time=self._pending_created,
             )
             return
 
@@ -942,7 +957,7 @@ class PGPKey(Armorable):
         self._cert, self._tsk = _engine.add_user_id(self._cert, tsk, str(uid), password=pw)
 
     def add_subkey(self, key: PGPKey, **prefs: Any) -> None:
-        """Fail closed because ``pysequoia`` 0.1.36 cannot attach extra subkeys.
+        """Fail closed because ``pysequoia`` 0.1.36-0.1.37 cannot attach extra subkeys.
 
         Keys initialized via ``add_uid()`` already include Sequoia's default
         signing and encryption subkeys; accepting ``add_subkey()`` without
@@ -954,7 +969,7 @@ class PGPKey(Armorable):
         del prefs
         raise not_implemented(
             "PGPKey.add_subkey",
-            "attaching an additional subkey is not supported by pysequoia 0.1.36; "
+            "attaching an additional subkey is not supported by pysequoia 0.1.36-0.1.37; "
             "keys initialized via add_uid() already include Sequoia's default signing "
             "and encryption subkeys",
         )
@@ -1172,7 +1187,7 @@ class PGPKey(Armorable):
     ) -> None:
         """Protect secret key material with *passphrase* via explicit ``sq`` CLI opt-in.
 
-        By default this raises ``WontImplementError`` because ``pysequoia`` 0.1.36 has no
+        By default this raises ``WontImplementError`` because ``pysequoia`` 0.1.36-0.1.37 has no
         secret-key protection serializer (tracked upstream). Pass
         ``allow_sq_fallback=True`` or set ``PGPY_SEQUOIA_SQ_FALLBACK=1`` to invoke the
         Sequoia ``sq`` CLI when installed.
@@ -1185,7 +1200,7 @@ class PGPKey(Armorable):
         if not use_sq:
             raise not_implemented(
                 "PGPKey.protect",
-                "pysequoia 0.1.36 supports reading and unlocking protected keys but cannot "
+                "pysequoia 0.1.36-0.1.37 supports reading and unlocking protected keys but cannot "
                 "password-protect keys natively; pass allow_sq_fallback=True to use sq CLI",
             )
         new_cert, new_tsk = _engine.sq_protect_tsk(self._require_tsk(), passphrase)
@@ -1218,7 +1233,7 @@ class PGPKey(Armorable):
             if not use_sq:
                 raise not_implemented(
                     "PGPKey.revoke(subkey)",
-                    "pysequoia 0.1.36 has no native revoke_subkey API; pass "
+                    "pysequoia 0.1.36-0.1.37 has no native revoke_subkey API; pass "
                     "allow_sq_fallback=True or set PGPY_SEQUOIA_SQ_FALLBACK=1 to use sq CLI",
                 )
             rev_bytes = _engine.sq_revoke_subkey(
@@ -1504,19 +1519,19 @@ class PGPKey(Armorable):
         return PGPSignature.from_blob(sig_bytes)
 
     def bind(self, key: Any, **prefs: Any) -> Any:
-        """Fail closed: pysequoia 0.1.36 cannot emit standalone subkey-binding signatures."""
+        """Fail closed: pysequoia 0.1.36-0.1.37 cannot emit standalone subkey-binding signatures."""
         del key, prefs
         raise not_implemented(
             "PGPKey.bind",
-            "pysequoia 0.1.36 does not support binding external subkeys",
+            "pysequoia 0.1.36-0.1.37 does not support binding external subkeys",
         )
 
     def revoker(self, revoker: Any, **prefs: Any) -> Any:
-        """Fail closed: pysequoia 0.1.36 cannot add designated-revoker subpackets."""
+        """Fail closed: pysequoia 0.1.36-0.1.37 cannot add designated-revoker subpackets."""
         del revoker, prefs
         raise not_implemented(
             "PGPKey.revoker",
-            "pysequoia 0.1.36 does not expose a designated-revoker subpacket builder",
+            "pysequoia 0.1.36-0.1.37 does not expose a designated-revoker subpacket builder",
         )
 
     def self_verify(self) -> SecurityIssues:

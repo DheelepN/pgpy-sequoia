@@ -54,7 +54,7 @@ pypi-attestations verify pypi --repository https://github.com/DheelepN/pgpy-sequ
 ## Known Non-Features and Security Limits
 
 - **No native secret-key password-protection creation (`protect`):** `pysequoia`
-  0.1.36 has no native API to encrypt/protect an unencrypted secret key (tracked in
+  0.1.36-0.1.37 have no native API to encrypt/protect an unencrypted secret key (tracked in
   [`wiktor-k/pysequoia#110`](https://github.com/wiktor-k/pysequoia/issues/110)).
   `PGPKey.protect()` raises `WontImplementError` (`NotImplementedError`) by default.
   Callers with Sequoia's `sq` CLI on `PATH` may explicitly opt in via

@@ -408,20 +408,40 @@ def _resolve_cipher_suite(
     )
 
 
+def supports_creation_time() -> bool:
+    """Return True if the installed pysequoia ``Tsk.generate`` accepts ``creation_time``.
+
+    Detected from the call signature so the adapter keeps working on pysequoia 0.1.36
+    (no support) and 0.1.37+ (support) without a version-string comparison.
+    """
+    return "creation_time" in (getattr(sq.Tsk.generate, "__text_signature__", None) or "")
+
+
 def generate_tsk(
     alg: PubKeyAlgorithm,
     size_or_curve: int | EllipticCurveOID | None,
     user_id: str,
     validity_seconds: int | None = None,
+    creation_time: datetime | None = None,
 ) -> tuple[sq.Cert, sq.Tsk]:
     """Generate a new keypair via ``sq.Tsk.generate``."""
     suite, profile = _resolve_cipher_suite(alg, size_or_curve)
+    extra: dict[str, Any] = {}
+    if creation_time is not None:
+        if not supports_creation_time():
+            raise not_implemented(
+                "PGPKey.new(created=...)",
+                "the installed pysequoia does not accept custom key creation timestamps "
+                "(added in pysequoia 0.1.37)",
+            )
+        extra["creation_time"] = creation_time
     try:
         tsk = sq.Tsk.generate(
             user_id=user_id,
             profile=profile,
             cipher_suite=suite,
             validity_seconds=validity_seconds,
+            **extra,
         )
         cert = extract_public_cert(tsk.extract_certificate())
         return cert, tsk
@@ -551,7 +571,7 @@ def revoke_cert(
     password: str | None = None,
 ) -> bytes:
     """Create a revocation signature for the primary certificate."""
-    del reason, comment  # pysequoia 0.1.36 Cert.revoke does not take reason/comment args.
+    del reason, comment  # pysequoia 0.1.36-0.1.37 Cert.revoke does not take reason/comment args.
     try:
         certifier = tsk.certifier(password=password)
         rev_sig = cert.revoke(certifier)
@@ -1440,7 +1460,7 @@ def sq_revoke_subkey(
     if sq_bin is None:
         raise not_implemented(
             "PGPKey.revoke(subkey)",
-            "pysequoia 0.1.36 has no revoke_subkey API and sq CLI is not on PATH",
+            "pysequoia 0.1.36-0.1.37 has no revoke_subkey API and sq CLI is not on PATH",
         )
     reason_map = {
         RevocationReason.NotSpecified: "unspecified",
