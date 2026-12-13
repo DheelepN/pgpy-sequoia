@@ -1,6 +1,6 @@
 # pgpy-sequoia
 
-A maintained, **PGPy-compatible** OpenPGP library for Python 3.10–3.14 built on
+A maintained, **PGPy-compatible** OpenPGP library for Python 3.10–3.15 built on
 [`pysequoia`](https://github.com/wiktor-k/pysequoia) (Sequoia PGP), with
 post-quantum OpenPGP keys (`MLDSA65_Ed25519`, `MLDSA87_Ed448`).
 

@@ -1,4 +1,4 @@
-# Fixing `No module named 'imghdr'` for PGPy on Python 3.13 and 3.14
+# Fixing `No module named 'imghdr'` for PGPy on Python 3.13, 3.14 and 3.15
 
 If your Python 3.13+ build fails with:
 
@@ -11,7 +11,7 @@ when importing `pgpy`, the root cause is that legacy `PGPy==0.6.0` (last release
 ## Your Options
 
 1. **Switch to `pgpy-sequoia`** (`pip uninstall -y PGPy && pip install pgpy-sequoia`):
-   - Imports cleanly on Python 3.10–3.14 with zero `imghdr` shims.
+   - Imports cleanly on Python 3.10–3.15 with zero `imghdr` shims.
    - Backs `PGPKey`, `PGPUID`, `PGPMessage`, `PGPSignature`, and `PGPKeyring` with the maintained Rust-based Sequoia PGP engine (`pysequoia`).
    - Enforces self-signatures, revocations, expirations, and modern algorithm policies by default.
    - Supports post-quantum OpenPGP keys via `pgpy.pq`.

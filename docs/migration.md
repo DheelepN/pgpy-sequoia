@@ -9,7 +9,7 @@ pip uninstall -y PGPy pgpy13 PGPym
 pip install pgpy-sequoia
 ```
 
-Note on pre-built wheels: `pysequoia` 0.1.36 ships binary wheels for Python 3.10–3.14 on Linux, and Python 3.11–3.14 on Windows and macOS.
+Note on pre-built wheels: `pysequoia` 0.1.37 ships binary wheels for Python 3.10–3.15 on Linux, and Python 3.11–3.15 on Windows and macOS.
 
 Your existing imports stay unchanged:
 
