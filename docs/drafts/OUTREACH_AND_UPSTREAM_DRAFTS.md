@@ -6,10 +6,7 @@ Sections 2 to 5 are **drafts only** for user review; none has been sent. Section
 
 ## 1. Issue for `wiktor-k/pysequoia`: password-protecting `Tsk` keys (FILED)
 
-**Status:** filed on 13 December 2026 as [`wiktor-k/pysequoia#110`](https://github.com/wiktor-k/pysequoia/issues/110), open, no comments yet. Two things to fix in that issue:
-
-- The body shows backslashes where backticks were intended (for example `\\pysequoia\\`). Edit the issue text so the code formatting renders.
-- It also asks for `creation_time` on `Tsk.generate()`. `pysequoia` 0.1.37 already has it, so remove that request. The remaining useful asks are `protect`, subkey attachment, and `revoke_subkey`.
+**Status:** filed on 13 December 2026 as [`wiktor-k/pysequoia#110`](https://github.com/wiktor-k/pysequoia/issues/110), open, no comments yet. The text was edited the same day: code formatting fixed, the `creation_time` request removed (already in 0.1.37), and requests added for subkey attachment and `Cert.revoke_subkey`.
 
 ---
 
