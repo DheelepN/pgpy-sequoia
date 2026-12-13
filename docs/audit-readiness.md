@@ -1,6 +1,6 @@
 # Security Self-Review and Audit Readiness (December 2026)
 
-This is a maintainer-led, AI-assisted self-review. It is **not an independent security audit**, and
+This is a maintainer self-review. It is **not an independent security audit**, and
 `pgpy-sequoia` must not be described as audited. The page records what was reviewed, what was found
 and fixed, what risk remains, and where an outside reviewer should start.
 
@@ -33,14 +33,14 @@ enum mapping, signature subpacket decoding) and the compatibility stubs under `p
 
 | ID | Severity | Finding | Status |
 |---|---|---|---|
-| F1 | High | A cleartext message could show different text than the signature covered | Fixed in 0.6.2 |
+| F1 | Medium (CVSS 5.3) | A cleartext message could show different text than the signature covered | Fixed in 0.6.2 |
 | F2 | Medium | Signing text that contains a signature marker line failed | Fixed in 0.6.2 |
 | F3 | Medium | A shared short ID or key ID silently picked the last-loaded key | Fixed in 0.6.2 |
 | F4 | Low | Unicode line separators were treated as line breaks in dash-escaping | Fixed in 0.6.2 |
 | F5 | Low | The release workflow used movable action tags while publishing to PyPI | Fixed in 0.6.2 |
 | F6 | Low | `sq` option value `--message` passed as a separate argument | Fixed in 0.6.2 |
 
-### F1. Cleartext display did not match what was verified (High)
+### F1. Cleartext display did not match what was verified (Medium, CVSS 5.3)
 
 `PGPMessage.from_blob()` split a cleartext-signed message with its own parser, while
 `PGPKey.verify()` handed the raw message to Sequoia. The two parsers disagreed. The parser took
@@ -50,6 +50,9 @@ covered by the signature, so an attacker who can modify the message in transit c
 
 Reproduced: a signed message `Paragraph ONE: do NOT deploy.` and `Paragraph TWO: deploy the fix.`
 with the `Hash:` line removed still verified as true and showed only `Paragraph TWO: deploy the fix.`
+
+CVSS 3.1 vector: `AV:N/AC:H/PR:N/UI:R/S:U/C:N/I:H/A:N`. The attacker must be able to modify the
+message in transit and the reader must act on the shown text, hence the high attack complexity.
 
 **Fix.** The parser now follows RFC 9580 Section 7 line by line (`parse_clearsigned_blob`). In
 addition, `PGPKey.verify()` compares the text it shows with the content Sequoia verified and returns

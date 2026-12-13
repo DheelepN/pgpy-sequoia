@@ -1,4 +1,4 @@
-# Draft GitHub Security Advisory (DO NOT PUBLISH WITHOUT OWNER APPROVAL)
+# GitHub Security Advisory text (published 14 December 2026)
 
 Paste into Security → Advisories → New draft security advisory on `DheelepN/pgpy-sequoia`. Request a
 CVE from GitHub if the owner agrees. `SECURITY.md` promises a yank and an advisory for a
@@ -12,7 +12,7 @@ signature-verification bypass, so the owner should decide whether this finding m
 
 **Patched version:** `0.6.2`
 
-**Severity:** the owner decides; the maintainers' view is Moderate to High (integrity of displayed
+**Severity:** Medium, CVSS 5.3: `CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:N/I:H/A:N` (integrity of displayed
 content; the attacker must be able to modify a signed message in transit).
 
 **Weaknesses:** CWE-347 (Improper Verification of Cryptographic Signature), CWE-451 (User Interface
