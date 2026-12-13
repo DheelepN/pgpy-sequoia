@@ -25,5 +25,7 @@ tests/test_utils_pgp.py::test_autocrypt_header_rejects_revoked_primary_key
 tests/test_utils_pgp.py::test_autocrypt_header_rejects_revoked_subkey
 tests/test_utils_pgp.py::test_autocrypt_header_rejects_third_party_only_uid
 tests/test_utils_pgp.py::test_autocrypt_header_valid_key
+# Passes only when the sq CLI is installed and PGPY_SEQUOIA_SQ_FALLBACK=1 (the nightly CI job).
+# Fails without sq, so it stays listed; "now passes" for it in the nightly job is expected.
 tests/test_utils_pgp.py::test_private_key_rejects_passphrase_protected
 tests/test_utils_pgp.py::test_private_key_rejects_public_only_file
