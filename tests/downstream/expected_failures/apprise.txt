@@ -1,0 +1,29 @@
+# Apprise tests that fail with pgpy-sequoia today. Source: tests/downstream/RESULTS.md.
+# Cause: PGPKey.add_subkey() and PGPKey.protect() raise WontImplementError because pysequoia
+# 0.1.36-0.1.37 cannot attach subkeys or protect secret keys (decision D1, docs/decisions.md).
+# With PGPy 0.6.0 none of these fail. The nightly job prints "now passes" when one is fixed;
+# delete that line then. Expect this file to become empty when the engine gap closes.
+tests/test_plugin_deltachat.py::test_plugin_deltachat_autocrypt_and_pgp_inherited
+tests/test_plugin_email.py::test_plugin_email_autocrypt_deduplication
+tests/test_plugin_email.py::test_plugin_email_pgp
+tests/test_plugin_email.py::test_plugin_email_pgp_encrypt_self_send_autogens_key
+tests/test_plugin_email.py::test_plugin_email_pgp_encrypt_send_with_autocrypt
+tests/test_plugin_email.py::test_plugin_email_pgp_sign_keygen_auto
+tests/test_plugin_email.py::test_plugin_pgp
+tests/test_utils_pgp.py::test_autocrypt_header_accepts_key_with_encryption_subkey
+tests/test_utils_pgp.py::test_autocrypt_header_accepts_nonexportable_signature
+tests/test_utils_pgp.py::test_autocrypt_header_autogen_generates_own_key
+tests/test_utils_pgp.py::test_autocrypt_header_enforces_size_limit
+tests/test_utils_pgp.py::test_autocrypt_header_folds_long_keydata
+tests/test_utils_pgp.py::test_autocrypt_header_handles_reparse_failure
+tests/test_utils_pgp.py::test_autocrypt_header_ignores_recipient_pgppub
+tests/test_utils_pgp.py::test_autocrypt_header_preserves_exported_fingerprint
+tests/test_utils_pgp.py::test_autocrypt_header_rejects_key_with_extra_uid_signature
+tests/test_utils_pgp.py::test_autocrypt_header_rejects_key_with_extra_userid
+tests/test_utils_pgp.py::test_autocrypt_header_rejects_photo_attribute
+tests/test_utils_pgp.py::test_autocrypt_header_rejects_revoked_primary_key
+tests/test_utils_pgp.py::test_autocrypt_header_rejects_revoked_subkey
+tests/test_utils_pgp.py::test_autocrypt_header_rejects_third_party_only_uid
+tests/test_utils_pgp.py::test_autocrypt_header_valid_key
+tests/test_utils_pgp.py::test_private_key_rejects_passphrase_protected
+tests/test_utils_pgp.py::test_private_key_rejects_public_only_file

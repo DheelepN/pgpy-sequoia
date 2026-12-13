@@ -46,6 +46,18 @@ jobs:
       - run: python -m pip install -e ".[dev]"
       - run: pytest --cov=pgpy
 
+  min-engine:
+    # Oldest supported engine (see pyproject.toml). Keeps the pysequoia 0.1.36 code paths tested.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -e ".[dev]" "pysequoia==0.1.36"
+      - run: python -c "import importlib.metadata as m; assert m.version('pysequoia') == '0.1.36'"
+      - run: pytest
+
   differential:
     runs-on: ubuntu-latest
     env:

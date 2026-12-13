@@ -73,6 +73,7 @@ include = [
     "/CODE_OF_CONDUCT.md",
     "/pyproject.toml",
 ]
+exclude = ["/docs/drafts"]
 
 [tool.ruff]
 line-length = 100
@@ -95,13 +96,14 @@ mypy_path = "src"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q --strict-markers"
+addopts = "-q --strict-markers -m 'not engine_watch'"
 markers = [
     "differential: differential tests against a PGPy oracle environment",
     "fuzz: long-running hypothesis fuzz tests",
     "interop: CLI interoperability tests against gpg / sq",
     "security: fail-closed security property tests",
     "contract: engine contract tests pinning pysequoia surface",
+    "engine_watch: weekly tests that fail when pysequoia closes a documented API gap",
 ]
 
 [tool.coverage.run]

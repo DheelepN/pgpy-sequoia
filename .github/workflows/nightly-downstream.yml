@@ -1,5 +1,10 @@
 name: Nightly Downstream Check
 
+# Runs third-party PGP test suites against the freshly built wheel. A run fails only on a test
+# that is NOT listed in tests/downstream/expected_failures/. Listed tests that now pass are
+# printed ("now passes"), so trim the list when an upstream gap closes.
+# See tests/downstream/RESULTS.md and docs/decisions.md (D5).
+
 on:
   schedule:
     - cron: "0 3 * * *"
@@ -9,7 +14,11 @@ permissions:
   contents: read
 
 jobs:
-  apprise-downstream:
+  downstream:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [apprise, gemato, edx-enterprise]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -23,9 +32,12 @@ jobs:
           sudo apt-get install -y gnupg sq
       - run: python -m pip install build
       - run: python -m build --wheel
-      - name: Run pinned Apprise downstream PGP suite (installing all-plugins extra)
+      - name: Run pinned ${{ matrix.target }} suite
         env:
           PGPY_SEQUOIA_SQ_FALLBACK: "1"
         run: |
           WHEEL=$(ls dist/*.whl | head -n1)
-          python tests/downstream/run_downstream.py apprise --wheel "$WHEEL" --i-approve-third-party-exec
+          EXPECTED=tests/downstream/expected_failures/${{ matrix.target }}.txt
+          if [ -f "$EXPECTED" ]; then EXTRA="--expected-failures $EXPECTED"; else EXTRA=""; fi
+          python tests/downstream/run_downstream.py ${{ matrix.target }} \
+            --wheel "$WHEEL" --i-approve-third-party-exec $EXTRA
