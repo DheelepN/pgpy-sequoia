@@ -114,28 +114,22 @@ def format_userid_string(name: str, comment: str = "", email: str = "") -> str:
     return " ".join(parts)
 
 
+_LINE_START_DASH = re.compile(r"^-", re.MULTILINE)
+_LINE_START_ESCAPED_DASH = re.compile(r"^- ", re.MULTILINE)
+
+
 def dash_escape(text: str) -> str:
-    """Apply RFC 4880 / RFC 9580 Section 7.1 dash-escaping to cleartext lines."""
-    lines = text.splitlines(keepends=True)
-    out: list[str] = []
-    for line in lines:
-        if line.startswith("-"):
-            out.append("- " + line)
-        else:
-            out.append(line)
-    return "".join(out)
+    """Apply RFC 4880 / RFC 9580 Section 7.1 dash-escaping to cleartext lines.
+
+    Only ``\\n`` ends a line. ``str.splitlines`` is not used because it also splits on
+    U+2028, U+0085, ``\\x0b`` and similar, which are not OpenPGP line breaks.
+    """
+    return _LINE_START_DASH.sub("- -", text)
 
 
 def dash_unescape(text: str) -> str:
     """Remove RFC 4880 / RFC 9580 Section 7.1 dash-escaping from cleartext lines."""
-    lines = text.splitlines(keepends=True)
-    out: list[str] = []
-    for line in lines:
-        if line.startswith("- "):
-            out.append(line[2:])
-        else:
-            out.append(line)
-    return "".join(out)
+    return _LINE_START_ESCAPED_DASH.sub("", text)
 
 
 _CLEARSIGN_HEADER = "-----BEGIN PGP SIGNED MESSAGE-----"
@@ -155,46 +149,62 @@ def is_clearsigned_blob(data: bytes) -> bool:
 def parse_clearsigned_blob(data: bytes) -> tuple[str, str, bytes]:
     """Extract ``(plaintext, hash_name, signature_armor_bytes)`` from a clearsigned message.
 
-    Raises PGPInputError if the clearsigned framing is malformed.
+    Follows RFC 9580 Section 7 line by line: the signature section starts at the first line
+    that begins with ``-----BEGIN PGP SIGNATURE-----`` (a dash-escaped line starts with
+    ``- `` and never matches), and only ``\\n`` ends a line. Raises PGPInputError if the
+    framing is malformed. The text returned here is for display; ``PGPKey.verify`` also
+    compares it with the content Sequoia verified.
     """
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise PGPInputError("Clearsigned message is not valid UTF-8") from exc
 
-    hdr_idx = text.find(_CLEARSIGN_HEADER)
-    sig_idx = text.find(_SIG_BEGIN)
-    end_idx = text.find(_SIG_END)
-    if hdr_idx < 0 or sig_idx < 0 or end_idx < sig_idx:
+    lines = text.replace("\r\n", "\n").split("\n")
+    start = next((n for n, line in enumerate(lines) if line.rstrip() == _CLEARSIGN_HEADER), None)
+    if start is None:
         raise PGPInputError("Malformed OpenPGP clearsigned message")
 
-    after_hdr = text[hdr_idx + len(_CLEARSIGN_HEADER) :]
-    # Normalize CRLF to LF for parsing; preserve message line breaks inside body.
-    normalized_after = after_hdr.replace("\r\n", "\n")
-    sig_rel = normalized_after.find(_SIG_BEGIN)
-    if sig_rel < 0:
+    pos = start + 1
+    hash_name = "SHA256"
+    while pos < len(lines) and lines[pos].strip() != "":
+        name, sep, value = lines[pos].partition(":")
+        if not sep:
+            raise PGPInputError("Malformed clearsigned header line")
+        if name.strip().lower() == "hash":
+            hash_name = value.strip()
+        pos += 1
+    if pos >= len(lines):
+        raise PGPInputError("Missing blank line separating clearsigned headers and body")
+    pos += 1  # the blank separator line
+
+    body: list[str] = []
+    while pos < len(lines) and not lines[pos].startswith(_SIG_BEGIN):
+        line = lines[pos]
+        body.append(line[2:] if line.startswith("- ") else line)
+        pos += 1
+    if pos >= len(lines):
         raise PGPInputError("Malformed clearsigned signature section")
 
-    header_and_body = normalized_after[:sig_rel]
-    if header_and_body.startswith("\n"):
-        header_and_body = header_and_body[1:]
+    sig_start = pos
+    sig_end = next(
+        (n for n in range(sig_start, len(lines)) if lines[n].rstrip() == _SIG_END),
+        None,
+    )
+    if sig_end is None:
+        raise PGPInputError("Malformed clearsigned signature section")
+    sig_armor = "\n".join(lines[sig_start : sig_end + 1]) + "\n"
+    return ("\n".join(body), hash_name, sig_armor.encode("ascii"))
 
-    blank_sep = header_and_body.find("\n\n")
-    if blank_sep < 0:
-        raise PGPInputError("Missing blank line separating clearsigned headers and body")
 
-    header_block = header_and_body[:blank_sep]
-    body_escaped = header_and_body[blank_sep + 2 :]
-    if body_escaped.endswith("\n"):
-        body_escaped = body_escaped[:-1]
+def canonical_cleartext(text: str) -> str:
+    """Return *text* as an OpenPGP cleartext signature covers it.
 
-    hash_name = "SHA256"
-    for hline in header_block.splitlines():
-        if hline.lower().startswith("hash:"):
-            hash_name = hline.split(":", 1)[1].strip()
-
-    sig_armor = text[sig_idx : end_idx + len(_SIG_END)] + "\n"
-    return (dash_unescape(body_escaped), hash_name, sig_armor.encode("ascii"))
+    Line endings become ``\\n``, trailing spaces and tabs are dropped from every line (the
+    signature does not cover them), and trailing blank lines are ignored.
+    """
+    lines = text.replace("\r\n", "\n").split("\n")
+    return "\n".join(line.rstrip(" \t") for line in lines).rstrip("\n")
 
 
 def build_clearsigned_text(plaintext: str, hash_name: str, sig_armor: str) -> str:

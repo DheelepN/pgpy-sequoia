@@ -1389,7 +1389,14 @@ class PGPKey(Armorable):
                 if not subject.is_signed or subject._raw_blob is None:
                     vr.add_sigsubj(None, self, subject=subject, good=False)
                     return vr
-                valid = _engine.verify_data(cert, subject._raw_blob)
+                valid, verified_payload = _engine.verify_data_with_payload(cert, subject._raw_blob)
+                if valid and not _engine.displayed_matches_verified(
+                    subject._raw_payload_bytes(),
+                    verified_payload,
+                    cleartext=subject.type == "cleartext",
+                ):
+                    # The text this object shows is not the text the signature covers.
+                    valid = []
                 expected_fp = self.fingerprint
                 matched = [
                     vs
@@ -1605,29 +1612,45 @@ class PGPKey(Armorable):
 
 
 class PGPKeyring:
-    """In-memory collection of OpenPGP keys and subkeys indexed by fingerprint and key ID."""
+    """In-memory collection of OpenPGP keys and subkeys indexed by fingerprint and key ID.
+
+    Security notes:
+
+    * A 32-bit short ID or 64-bit key ID can be forged to match another key. If two loaded keys
+      share one, looking it up raises ``PGPKeyLookupError`` instead of choosing one. Look keys up
+      by full fingerprint when more than one source of keys is loaded.
+    * User ID aliases (name, e-mail, comment) are claims anyone can put on a key, so they never
+      identify a trusted key. If several loaded keys carry the same alias, the last one loaded
+      wins, as in PGPy. Do not select a key to trust by User ID.
+    """
 
     def __init__(self, *args: PGPKey | str | bytes | bytearray | os.PathLike[str]) -> None:
         self._keys: dict[Fingerprint, PGPKey] = {}
         self._by_id: dict[str, Fingerprint] = {}
+        self._ambiguous_ids: set[str] = set()
         self._by_uid: dict[str, Fingerprint] = {}
         if args:
             self.load(*args)
+
+    def _index_ids(self, fp: Fingerprint) -> None:
+        """Index *fp* by fingerprint, key ID and short ID; mark an ID shared by two keys."""
+        for alias in (str(fp), fp.keyid, fp.shortid):
+            existing = self._by_id.get(alias)
+            if existing is not None and existing != fp:
+                self._ambiguous_ids.add(alias)
+            else:
+                self._by_id[alias] = fp
 
     def _register_single(self, key: PGPKey) -> list[Fingerprint]:
         added: list[Fingerprint] = []
         for sk in key.subkeys.values():
             fp = sk.fingerprint
             self._keys[fp] = sk
-            self._by_id[str(fp)] = fp
-            self._by_id[fp.keyid] = fp
-            self._by_id[fp.shortid] = fp
+            self._index_ids(fp)
             added.append(fp)
         pfp = key.fingerprint
         self._keys[pfp] = key
-        self._by_id[str(pfp)] = pfp
-        self._by_id[pfp.keyid] = pfp
-        self._by_id[pfp.shortid] = pfp
+        self._index_ids(pfp)
         for uid in key.userids:
             for alias in (uid.name, uid.email, uid.comment, str(uid)):
                 if alias:
@@ -1673,14 +1696,21 @@ class PGPKeyring:
         target_set = set(targets)
         for fp in targets:
             self._keys.pop(fp, None)
-        self._by_id = {k: v for k, v in self._by_id.items() if v not in target_set}
         self._by_uid = {k: v for k, v in self._by_uid.items() if v not in target_set}
+        self._by_id = {}
+        self._ambiguous_ids = set()
+        for remaining in self._keys:
+            self._index_ids(remaining)
 
     def _resolve_fp(self, identifier: object) -> Fingerprint | None:
         if isinstance(identifier, Fingerprint):
             return identifier if identifier in self._keys else None
         if isinstance(identifier, str):
             norm = re.sub(r"\s+", "", identifier).upper()
+            if norm in self._ambiguous_ids:
+                raise PGPKeyLookupError(
+                    f"Key ID {norm} matches more than one loaded key; use the full fingerprint"
+                )
             return self._by_id.get(norm) or self._by_uid.get(identifier)
         return None
 
@@ -1707,7 +1737,10 @@ class PGPKeyring:
         return out
 
     def __contains__(self, alias: object) -> bool:
-        return self._resolve_fp(alias) is not None
+        try:
+            return self._resolve_fp(alias) is not None
+        except PGPKeyLookupError:
+            return False
 
     def __len__(self) -> int:
         return len(self._keys)
