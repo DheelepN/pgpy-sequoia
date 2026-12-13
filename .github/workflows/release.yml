@@ -20,11 +20,15 @@ jobs:
       - run: python -m build
       - run: twine check dist/*
       - run: check-wheel-contents dist/*.whl
-      - run: cyclonedx-py environment -o dist/sbom.cdx.json
+      - run: cyclonedx-py environment -o sbom.cdx.json
       - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: sbom.cdx.json
 
   publish-pypi:
     needs: build
@@ -42,3 +46,40 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           skip-existing: false
+
+  github-release:
+    needs: [build, publish-pypi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: release-assets/
+      - uses: actions/download-artifact@v8
+        with:
+          name: sbom
+          path: release-assets/
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          python - <<'PY'
+          import os, pathlib, re
+          tag = os.environ["GITHUB_REF_NAME"]
+          ver = tag.removeprefix("v")
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          m = re.search(rf"## \[{re.escape(ver)}\][^\n]*\n(.*?)(?=\n## \[|\Z)", text, re.S)
+          notes = m.group(1).strip() if m else f"Release {tag}"
+          pathlib.Path("RELEASE_NOTES.md").write_text(
+              f"## pgpy-sequoia {tag}\n\n{notes}\n", encoding="utf-8"
+          )
+          PY
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* --title "$TAG" --notes-file RELEASE_NOTES.md
+          fi
